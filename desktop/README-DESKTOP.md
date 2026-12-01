@@ -40,11 +40,15 @@ npm run release      # 只重新整理 .build-env/out/（改名 / 绿色版 / �
 node tools/verify-release.mjs   # 产物自检：/ping、/export PDF、便携 data/、格式魔数
 ```
 
-**Windows 直接用本地 Windows electron-builder 打包发布**，不依赖 CI：跑完
-`npm run pack:win`，用 `gh release create`（走 GitHub API）把 `desktop/releases/<版本>/` 里的资产上传到
-Release 即可。发布当时 `git push` 到 github.com 曾被本机代理拦成 502（稍后重试即通），
-`api.github.com` / `uploads.github.com` 全程可用；**代码已提交并推送**，tag `0.1.0`
-与 `main` 保持一致。当前版本 **0.1.0**（2026-11-12 已发布首个 Release）。
+**推荐：在 GitHub 上点一下发布。** 打开仓库 **Actions → Release Desktop (Windows) → Run workflow**，
+只填版本号（如 `0.2.0`，纯数字、不带 v），其余保持默认即可。工作流会自动同步版本号、
+构建 x64/arm64 安装包与绿色版、跑产物自检和 SHA256 校验，最后创建同名 Release 并上传全部资产。
+取消勾选 `publish` 可只构建验证不发布；tag 已存在时默认拒绝，确认重发才勾 `overwrite`。
+首次使用需确认仓库 **Settings → Actions → Workflow permissions** 为 `Read and write`
+（工作流要回写版本号并创建 Release）。当前版本 **0.1.0**（2026-11-12 已发布首个 Release）。
+
+本地打包仍可用 `npm run pack:win`，再用 `gh release create` 手动上传
+`desktop/releases/<版本>/` 里的资产（命令见下）。
 
 **Release 命名约定**：tag 与显示标题都用**纯版本号** `<版本>`（如 `0.1.0`），
 不加产品名前缀；说明正文首行也写 `# <版本>`。以后每个版本照此办理：

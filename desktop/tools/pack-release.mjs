@@ -176,6 +176,8 @@ function buildArch(arch, label, targetArg) {
     `-c.directories.output=${archOut}`,
     `-c.electronDownload.cache=${cliPath(DIRS.electron)}`,
   ];
+  // CI 上走 GitHub 官方源最快；本地不设时仍用 electron-builder.yml 里的华为云镜像。
+  if (env.ELECTRON_DOWNLOAD_MIRROR) args.push(`-c.electronDownload.mirror=${env.ELECTRON_DOWNLOAD_MIRROR}`);
   if (targetArg) args.push(targetArg);
   return run('npx', args, `win/${arch}${label ? ` / ${label}` : ''}  [${archOut}]`);
 }

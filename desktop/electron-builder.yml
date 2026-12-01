@@ -1,6 +1,7 @@
-# electron-builder 发行配置：现阶段只发布 Windows（x64 / arm64），本地直接打包。
-# 发布链路：cd desktop && npm run pack:win -> desktop/releases/<版本>/ -> 手动上传 Release。
-# GitHub Actions 三端自动发布为后续计划，当前不启用。
+# electron-builder 发行配置：只发布 Windows（x64 / arm64）。
+# 本地：cd desktop && npm run pack:win -> desktop/releases/<版本>/ -> gh release create 上传。
+# CI：GitHub Actions 页点 Run workflow 填版本号，自动构建 + 自检 + 创建 Release
+# （见 .github/workflows/release.yml）。macOS / Linux 暂不适配。
 #
 # 【零 C 盘写入】所有下载/缓存/临时/产物都在项目内，由 tools/pack-release.mjs 注入
 # 环境变量（ELECTRON_BUILDER_CACHE / npm_config_cache / TMP / TEMP）并用 CLI 覆盖

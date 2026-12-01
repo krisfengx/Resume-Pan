@@ -1,0 +1,157 @@
+name: Release Desktop (Windows)
+
+# 在 GitHub 仓库 Actions 页点击 “Run workflow”，填入版本号即可完成：
+# 构建 Windows x64/arm64 → 自检 → 上传资产 → 创建同名 GitHub Release。
+# 版本 tag 为纯版本号（如 0.2.0），不带 v，与项目既有约定一致。
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '版本号（纯数字，如 0.2.0；不带 v）'
+        required: true
+        type: string
+      publish:
+        description: '创建 GitHub Release（取消勾选则只构建验证，不发布）'
+        required: true
+        default: true
+        type: boolean
+      overwrite:
+        description: 'tag 已存在时覆盖同名资产（仅用于重发，默认关闭）'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build & publish Windows x64 / arm64
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      # GitHub 内网访问官方源最快；本地构建仍用 desktop/.npmrc 里的国内镜像。
+      ELECTRON_DOWNLOAD_MIRROR: https://github.com/electron/electron/releases/download/
+      ELECTRON_BUILDER_BINARIES_MIRROR: https://github.com/electron-userland/electron-builder-binaries/releases/download/
+      npm_config_electron_mirror: https://github.com/electron/electron/releases/download/
+      npm_config_electron_builder_binaries_mirror: https://github.com/electron-userland/electron-builder-binaries/releases/download/
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            desktop/package-lock.json
+            desktop/app/package-lock.json
+
+      - name: 校验版本号与 tag
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+          OVERWRITE: ${{ inputs.overwrite }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$ ]]; then
+            echo "版本号格式错误：$VERSION（示例 0.2.0，不带 v）" >&2
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null 2>&1; then
+            if [[ "$OVERWRITE" != "true" ]]; then
+              echo "tag $VERSION 已存在；确认重发请勾选 overwrite（会覆盖同名资产）" >&2
+              exit 1
+            fi
+            echo "tag $VERSION 已存在，overwrite=true，继续"
+          fi
+
+      - name: 同步版本号到 package.json / lock
+        shell: bash
+        run: node desktop/tools/set-version.mjs --version="${{ inputs.version }}"
+
+      - name: 提交版本号变更
+        id: version_commit
+        if: ${{ inputs.publish }}
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet; then
+            echo "版本已一致，无需提交"
+            echo "sha=${{ github.sha }}" >> "$GITHUB_OUTPUT"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "chore: release $VERSION"
+            git push origin HEAD:main
+            echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 安装桌面端依赖
+        working-directory: desktop
+        run: npm ci --no-audit --no-fund
+
+      - name: 安装前端依赖
+        working-directory: desktop/app
+        run: npm ci --no-audit --no-fund
+
+      - name: 打包 Windows x64 / arm64
+        working-directory: desktop
+        run: npm run pack:win
+
+      - name: 产物自检（/ping、/export PDF、绿色版、格式）
+        working-directory: desktop
+        run: node tools/verify-release.mjs
+
+      - name: 校验 SHA256SUMS
+        shell: bash
+        working-directory: desktop
+        run: |
+          set -euo pipefail
+          cd "releases/${{ inputs.version }}"
+          sha256sum -c SHA256SUMS.txt
+
+      - name: 上传构建产物供下载
+        uses: actions/upload-artifact@v4
+        with:
+          name: resume-pan-${{ inputs.version }}-windows
+          path: desktop/releases/${{ inputs.version }}/*
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: 创建 GitHub Release
+        if: ${{ inputs.publish }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.version }}
+          target_commitish: ${{ steps.version_commit.outputs.sha || github.sha }}
+          name: ${{ inputs.version }}
+          prerelease: ${{ contains(inputs.version, '-') }}
+          generate_release_notes: true
+          overwrite_files: ${{ inputs.overwrite }}
+          body: |
+            # ${{ inputs.version }}
+
+            Resume-Pan 桌面版（Windows x64 / arm64），简历数据只保存在本机 exe 同级 `data/`。
+
+            - **安装版**：运行 `resume-pan-desktop-${{ inputs.version }}-x64-Setup.exe`（arm64 设备选 `arm64` 包）。
+            - **绿色版**：解压 `resume-pan-desktop-${{ inputs.version }}-win_x64-green.7z`，直接运行 `Resume-Pan.exe`。
+            - **校验**：下载 `SHA256SUMS.txt`，与资产放在同一目录后执行 `sha256sum -c SHA256SUMS.txt`。
+
+            产物未签名，首次运行 SmartScreen 可能提示「未知发布者」，选「更多信息 → 仍要运行」即可。
+            资产清单与校验和见 `manifest.json` / `SHA256SUMS.txt`。
+          files: |
+            desktop/releases/${{ inputs.version }}/*
