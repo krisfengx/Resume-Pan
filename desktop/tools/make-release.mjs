@@ -226,7 +226,10 @@ function main() {
     fs.writeFileSync(p, text);
   }
 
-  const sums = files.filter((f) => f.kind !== 'metadata')
+  // 校验和只列真正会上传到 Release 的资产：builder-debug / manifest 属于内部元数据，
+  // blockmap 只在配置了自动更新服务时才有意义（本项目没有），列进去会让用户
+  // 下载 SHA256SUMS.txt 执行 sha256sum -c 时因缺文件而失败。
+  const sums = files.filter((f) => f.kind !== 'metadata' && f.kind !== 'blockmap')
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((f) => `${f.sha256}  ${f.name}`).join('\n') + '\n';
   fs.writeFileSync(path.join(RELEASE, 'SHA256SUMS.txt'), sums);

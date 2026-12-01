@@ -115,6 +115,9 @@ desktop/
 | 元数据 | — | `builder-debug-<arch>.yml`、`SHA256SUMS.txt`、`manifest.json` |
 
 未配置自动更新服务，因此不生成 `latest.yml`；需要时加 `publish` 配置即可。
+GitHub Release 只上传两个架构的 Setup.exe / green.7z 与 `SHA256SUMS.txt`：
+`.exe.blockmap`（无自动更新服务，用不上）、`builder-debug-*.yml`、`manifest.json`
+只留在本地归档目录。`SHA256SUMS.txt` 也相应只包含上述 5 个上传资产，避免用户校验时报缺文件。
 文件锁避让时输出目录可能变成 `x64-2` / `arm64-2` 等，仍在 `.build-env/out/` 内。
 
 绿色 7z 根目录带 `portable.txt`；**绿色版与 NSIS 安装版的数据都放 exe 同级 `data/`**，

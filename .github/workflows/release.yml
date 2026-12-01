@@ -154,4 +154,6 @@ jobs:
             产物未签名，首次运行 SmartScreen 可能提示「未知发布者」，选「更多信息 → 仍要运行」即可。
             资产清单与校验和见 `manifest.json` / `SHA256SUMS.txt`。
           files: |
-            desktop/releases/${{ inputs.version }}/*
+            desktop/releases/${{ inputs.version }}/*-Setup.exe
+            desktop/releases/${{ inputs.version }}/*-green.7z
+            desktop/releases/${{ inputs.version }}/SHA256SUMS.txt
