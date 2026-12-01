@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: '版本号（纯数字，如 0.2.0；不带 v）'
+        description: '如 0.2.0'
         required: true
         type: string
       publish:
