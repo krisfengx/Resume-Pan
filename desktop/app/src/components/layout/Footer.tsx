@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { Github } from 'lucide-react';
 import { Logo } from './Logo';
 
 const COLUMNS: { title: string; links: { label: string; to?: string }[] }[] = [
@@ -20,7 +21,19 @@ export function Footer() {
     <footer className="border-t border-ink-100 bg-white">
       <div className="mx-auto grid max-w-[1240px] gap-10 px-6 py-12 md:grid-cols-[minmax(0,1.4fr)_repeat(2,minmax(0,1fr))]">
         <div>
-          <Logo />
+          <div className="flex items-center gap-3">
+            <Logo />
+            <a
+              href="https://github.com/krisfengx/Resume-Pan"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="在 GitHub 查看 Resume-Pan 仓库"
+              title="GitHub 仓库"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-ink-400 transition hover:bg-ink-50 hover:text-brand-600"
+            >
+              <Github className="h-4 w-4" />
+            </a>
+          </div>
           <p className="mt-3 max-w-xs text-sm leading-relaxed text-ink-500">
             做能拿 offer 的简历，别让烂简历耽误你找工作。
           </p>
